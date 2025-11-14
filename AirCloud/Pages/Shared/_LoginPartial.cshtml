@@ -1,0 +1,41 @@
+﻿@{
+    string username = User?.Identity?.Name ?? "";
+}
+@if (User?.Identity?.IsAuthenticated ?? false)
+{
+    <li class="nav-item dropdown">
+        <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="userMenu" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <div class="rounded-circle me-2 d-flex align-items-center justify-content-center" style="width:32px;height:32px;background-color:rgba(255,255,255,0.2);color:white;font-size:14px;border:1px solid rgba(255,255,255,0.3);">
+                <i class="fas fa-user"></i>
+            </div>
+            <span>@username</span>
+        </a>
+        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userMenu">
+            <li><a class="dropdown-item" asp-page="/Account/Profile">Hồ sơ</a></li>
+            @if (User.IsInRole("Admin"))
+            {
+                <li><a class="dropdown-item" asp-page="/Admin/Dashboard">Quản trị</a></li>
+            }
+            <li><hr class="dropdown-divider" /></li>
+            <li>
+                <form method="post" asp-page="/Account/Logout" class="px-3 py-1">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-link p-0">Đăng xuất</button>
+                </form>
+            </li>
+        </ul>
+    </li>
+}
+else
+{
+    <li class="nav-item d-flex align-items-center me-2">
+        <a class="nav-link text-white d-flex align-items-center" asp-page="/Account/Login" style="text-decoration: none;">
+            <i class="fas fa-arrow-right me-1"></i>Đăng nhập
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="btn btn-primary d-flex align-items-center" asp-page="/Account/Register" style="white-space: nowrap; padding: 8px 20px; font-size: 14px; border-radius: 8px;">
+            <i class="fas fa-user-plus me-2"></i>Đăng ký
+        </a>
+    </li>
+}

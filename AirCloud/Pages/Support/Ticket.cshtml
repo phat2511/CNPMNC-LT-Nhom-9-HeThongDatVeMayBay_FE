@@ -1,0 +1,123 @@
+@page "/Support/Ticket/{id:int}"
+@model AirCloud.Pages.Support.TicketChatModel
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@{
+    ViewData["Title"] = "Trao đổi với hỗ trợ";
+}
+
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="auth-card">
+        <div class="auth-header d-flex justify-content-between align-items-center">
+          <h5 class="mb-0"><i class="fas fa-comments me-2"></i>Trao đổi Ticket #@Model.TicketId</h5>
+          <a class="btn btn-outline-secondary" asp-page="/Support/Chat">Quay lại</a>
+        </div>
+        <div class="auth-form">
+          <div id="chatBox" style="height:420px; overflow:auto; background:#fff; border:1px solid #eee; border-radius:6px; padding:12px"></div>
+          <div class="input-group mt-3">
+            <input id="msgInput" class="form-control" placeholder="Nhập tin nhắn..." />
+            <button id="btnSendMsg" class="btn btn-primary">Gửi</button>
+          </div>
+          <div id="typingBar" class="small text-muted mt-1" style="min-height:18px"></div>
+          <small class="text-muted d-block mt-2">Tin nhắn sẽ được gửi cho nhân viên hỗ trợ. Trang sẽ tự động làm mới nội dung.</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+  // SignalR
+  const signalRScript = document.createElement('script');
+  signalRScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js';
+  document.currentScript.parentElement.appendChild(signalRScript);
+</script>
+<script>
+  const TICKET_ID = @Model.TicketId;
+  const box = document.getElementById('chatBox');
+  const input = document.getElementById('msgInput');
+  const sendBtn = document.getElementById('btnSendMsg');
+  const typingBar = document.getElementById('typingBar');
+
+  let lastRenderedIds = new Set();
+
+  function render(messages){
+    const frag = document.createDocumentFragment();
+    for(const m of messages){
+      if(lastRenderedIds.has(m.messageId)) continue;
+      const row = document.createElement('div');
+      row.className = 'mb-2 d-flex ' + (m.isStaffReply ? 'justify-content-start' : 'justify-content-end');
+      row.setAttribute('data-mid', m.messageId);
+      const bubble = document.createElement('div');
+      bubble.className = 'p-2 rounded-3';
+      bubble.style.maxWidth = '75%';
+      bubble.style.boxShadow = '0 2px 8px rgba(0,0,0,.05)';
+      bubble.style.background = m.isStaffReply ? '#f5f5f5' : '#e9f2ff';
+      bubble.innerHTML = `<div>${(m.messageContent || '').replace(/</g,'&lt;')}</div>
+                          <div class="small text-muted mt-1">${new Date(m.sentAt).toLocaleString()}</div>`;
+      row.appendChild(bubble);
+      frag.appendChild(row);
+      lastRenderedIds.add(m.messageId);
+    }
+    box.appendChild(frag);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function loadAll(){
+    try{
+      const res = await fetch(`/api/support/tickets/${TICKET_ID}/messages`);
+      if(!res.ok) return;
+      const data = await res.json();
+      render(data.items || []);
+    }catch{}
+  }
+
+  async function send(){
+    const content = (input.value || '').trim();
+    if(!content) return;
+    sendBtn.disabled = true;
+    try{
+      const res = await fetch(`/api/support/tickets/${TICKET_ID}/messages`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ content }) });
+      if(res.ok){
+        input.value='';
+        // server will push via SignalR
+      } else {
+        alert('Gửi tin nhắn thất bại');
+      }
+    } finally {
+      sendBtn.disabled = false;
+    }
+  }
+
+  sendBtn.addEventListener('click', send);
+  input.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); send(); } });
+
+  // init
+  loadAll();
+  // setup SignalR after script loaded
+  signalRScript.addEventListener('load', async () => {
+    const conn = new signalR.HubConnectionBuilder().withUrl('/hubs/support').withAutomaticReconnect().build();
+    conn.on('message:new', (m) => {
+      if(m.ticketId !== TICKET_ID) return;
+      render([m]);
+    });
+    conn.on('typing', (t)=>{ if(t.ticketId===TICKET_ID && t.senderRole==='Admin'){ typingBar.textContent = t.isTyping ? 'Nhân viên đang gõ...' : ''; }});
+    conn.on('seen', (s)=>{ if(s.ticketId===TICKET_ID && s.senderRole==='Admin'){ typingBar.textContent = 'Đã xem'; setTimeout(()=>{ if(typingBar.textContent==='Đã xem') typingBar.textContent=''; }, 1500); }});
+    await conn.start();
+    // join this ticket group
+    await conn.invoke('JoinTicketGroup', TICKET_ID);
+
+    // send typing
+    let typingTimer=null; let lastTyping=false;
+    function emitTyping(is){ if(lastTyping===is) return; lastTyping=is; conn.invoke('Typing', TICKET_ID, 'User', is).catch(()=>{}); }
+    input.addEventListener('input', ()=>{ emitTyping(true); clearTimeout(typingTimer); typingTimer=setTimeout(()=>emitTyping(false), 800); });
+
+    // send seen when scrolled to bottom or after render
+    function emitSeen(){ const last = Array.from(box.querySelectorAll('[data-mid]')).pop(); if(!last) return; const mid = parseInt(last.getAttribute('data-mid')); if(mid) conn.invoke('Seen', TICKET_ID, 'User', mid).catch(()=>{}); }
+    box.addEventListener('scroll', ()=>{ if(box.scrollTop+box.clientHeight>=box.scrollHeight-4) emitSeen(); });
+    setTimeout(emitSeen, 500);
+  });
+</script>
+}

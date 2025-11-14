@@ -1,0 +1,307 @@
+@page
+@model AirCloud.Pages.Admin.BannersModel
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
+@{
+    ViewData["Title"] = "Quản lý banner";
+}
+<div>
+    <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+            <h2 class="dashboard-title"><i class="fas fa-image me-2 text-primary"></i>Quản lý banner</h2>
+            <p class="dashboard-subtitle">Quản lý banner quảng cáo và khuyến mãi</p>
+        </div>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createModal"><i class="fas fa-plus me-1"></i>Thêm banner</button>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card stat-card-info">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon"><i class="fas fa-layer-group"></i></div>
+                    <div class="stat-card-content">
+                        <div class="stat-card-number">@Model.StatTotal</div>
+                        <div class="stat-card-label">Tổng banner</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card stat-card-success">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon"><i class="fas fa-eye"></i></div>
+                    <div class="stat-card-content">
+                        <div class="stat-card-number">@Model.StatActive</div>
+                        <div class="stat-card-label">Đang hiển thị</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card stat-card-warning">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon"><i class="fas fa-clock"></i></div>
+                    <div class="stat-card-content">
+                        <div class="stat-card-number">@Model.StatScheduled</div>
+                        <div class="stat-card-label">Đã lên lịch</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card stat-card-primary">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon"><i class="fas fa-times-circle"></i></div>
+                    <div class="stat-card-content">
+                        <div class="stat-card-number">@Model.StatExpired</div>
+                        <div class="stat-card-label">Đã hết hạn</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <h6 class="admin-card-title mb-0"><i class="fas fa-filter me-2 text-primary"></i>Bộ lọc</h6>
+        </div>
+        <div class="admin-card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-lg-2 col-md-3">
+                    <label class="form-label">Trạng thái</label>
+                    <select name="active" class="form-select">
+                        <option value="">Tất cả</option>
+                        @if (Model.FilterActive==true) {
+                            <option value="true" selected>Đang hiển thị</option>
+                        } else {
+                            <option value="true">Đang hiển thị</option>
+                        }
+                        @if (Model.FilterActive==false) {
+                            <option value="false" selected>Đã tắt</option>
+                        } else {
+                            <option value="false">Đã tắt</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-lg-3 col-md-3">
+                    <label class="form-label">Từ ngày</label>
+                    <input type="date" class="form-control" name="from" value="@Model.FilterFrom?.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-lg-3 col-md-3">
+                    <label class="form-label">Đến ngày</label>
+                    <input type="date" class="form-control" name="to" value="@Model.FilterTo?.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-lg-2 col-md-3">
+                    <label class="form-label">Sắp xếp</label>
+                    <select name="oldestFirst" class="form-select">
+                        @if (!Model.FilterOldestFirst) {
+                            <option value="false" selected>Mới nhất</option>
+                        } else {
+                            <option value="false">Mới nhất</option>
+                        }
+                        @if (Model.FilterOldestFirst) {
+                            <option value="true" selected>Cũ nhất</option>
+                        } else {
+                            <option value="true">Cũ nhất</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-12 d-grid">
+                    <button class="btn btn-primary" type="submit"><i class="fas fa-search me-1"></i>Lọc</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <h6 class="admin-card-title mb-0"><i class="fas fa-table me-2 text-secondary"></i>Danh sách banner</h6>
+        </div>
+        <div class="admin-card-body p-0">
+            <div class="table-responsive">
+                <table class="table align-middle table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Tiêu đề</th>
+                            <th>Loại</th>
+                            <th>Hình</th>
+                            <th>Bắt đầu</th>
+                            <th>Kết thúc</th>
+                            <th>Hoạt động</th>
+                            <th>Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr><td colspan="7" class="text-center py-5 text-muted"><i class="fas fa-database fa-2x mb-2"></i><div>Chưa có dữ liệu.</div></td></tr>
+                    }
+                    else
+                    {
+                        var i = 1;
+                        foreach (var b in Model.Items)
+                        {
+                            <tr>
+                                <td>@i</td>
+                                <td>@b.Title</td>
+                                <td>@b.BannerType</td>
+                                <td><img src="@b.ImageUrl" alt="banner" style="height:40px"/></td>
+                                <td>@(b.StartDate?.ToLocalTime().ToString("dd/MM/yyyy") ?? "-")</td>
+                                <td>@(b.EndDate?.ToLocalTime().ToString("dd/MM/yyyy") ?? "-")</td>
+                                <td>
+                                    <form method="post" asp-page-handler="Toggle" class="d-inline">
+                                        <input type="hidden" name="id" value="@b.BannerId" />
+                                        <button class="btn btn-sm btn-@(b.IsActive?"success":"secondary")" title="Bật/tắt">
+                                            <i class="fas fa-power-off"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-secondary" data-bs-toggle="modal" data-bs-target="#editModal"
+                                            data-id="@b.BannerId" data-title="@b.Title" data-image="@b.ImageUrl"
+                                            data-start="@b.StartDate?.ToString("yyyy-MM-dd")" data-end="@b.EndDate?.ToString("yyyy-MM-dd")" data-active="@(b.IsActive)" data-promotion="@(b.PromotionId)" data-promotion-code="@b.PromotionCode" data-type="@b.BannerType">
+                                        <i class="fas fa-pen"></i>
+                                    </button>
+                                    <form method="post" asp-page-handler="Delete" class="d-inline" onsubmit="return confirm('Xóa banner này?')">
+                                        <input type="hidden" name="id" value="@b.BannerId" />
+                                        <button class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                            i++;
+                        }
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal tạo banner -->
+<div class="modal fade" id="createModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form method="post" asp-page-handler="Create" enctype="multipart/form-data">
+        <div class="modal-header"><h5 class="modal-title">Thêm banner mới</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Tiêu đề banner</label>
+              <input class="form-control" name="Title" required maxlength="150" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Loại banner</label>
+              <select class="form-select" name="BannerType">
+                <option value="Quảng cáo" selected>Quảng cáo</option>
+                <option value="Khuyến mãi">Khuyến mãi</option>
+                <option value="Hệ thống">Hệ thống</option>
+              </select>
+            </div>
+            <div class="col-md-12">
+              <label class="form-label">Ảnh</label>
+              <input type="file" class="form-control" name="ImageFile" accept="image/*" />
+              <div class="form-text">Hoặc nhập URL ảnh nếu không upload</div>
+              <input class="form-control mt-2" name="ImageUrl" placeholder="https://..." />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Ngày bắt đầu</label>
+              <input type="date" class="form-control" name="StartDate" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Ngày kết thúc</label>
+              <input type="date" class="form-control" name="EndDate" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Mã khuyến mãi</label>
+              <input type="text" class="form-control" name="PromotionCode" placeholder="Nhập mã ví dụ: SUMMER20" />
+              <div class="form-text">Nhập mã để tự liên kết khuyến mãi</div>
+            </div>
+            <div class="col-md-6 form-check mt-4">
+              <input class="form-check-input" type="checkbox" name="IsActive" checked id="isActiveChk">
+              <label class="form-check-label" for="isActiveChk">Kích hoạt ngay sau khi tạo</label>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button><button class="btn btn-primary" type="submit">Tạo banner</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal sửa banner -->
+<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form method="post" asp-page-handler="Edit">
+        <div class="modal-header"><h5 class="modal-title">Sửa banner</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <input type="hidden" name="BannerId" id="edit-id" />
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Tiêu đề banner</label>
+              <input class="form-control" name="Title" id="edit-title" required maxlength="150" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Loại banner</label>
+              <select class="form-select" name="BannerType" id="edit-type">
+                <option value="Quảng cáo">Quảng cáo</option>
+                <option value="Khuyến mãi">Khuyến mãi</option>
+                <option value="Hệ thống">Hệ thống</option>
+              </select>
+            </div>
+            <div class="col-md-12">
+              <label class="form-label">Ảnh (URL)</label>
+              <input class="form-control" name="ImageUrl" id="edit-image" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Ngày bắt đầu</label>
+              <input type="date" class="form-control" name="StartDate" id="edit-start" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Ngày kết thúc</label>
+              <input type="date" class="form-control" name="EndDate" id="edit-end" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Mã khuyến mãi</label>
+              <input type="text" class="form-control" name="PromotionCode" id="edit-promotion-code" placeholder="Nhập mã ví dụ: SUMMER20" />
+              <div class="form-text">Nhập mã để tự liên kết khuyến mãi</div>
+            </div>
+            <div class="col-md-6 form-check mt-4">
+              <input class="form-check-input" type="checkbox" name="IsActive" id="edit-active">
+              <label class="form-check-label" for="edit-active">Kích hoạt</label>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button><button class="btn btn-primary" type="submit">Lưu</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+@section Scripts{
+<script>
+document.getElementById('editModal')?.addEventListener('show.bs.modal', function (event) {
+  const btn = event.relatedTarget;
+  if (!btn) return;
+  const id = btn.getAttribute('data-id');
+  const title = btn.getAttribute('data-title');
+  const image = btn.getAttribute('data-image');
+  const start = btn.getAttribute('data-start');
+  const end = btn.getAttribute('data-end');
+  const active = btn.getAttribute('data-active') === 'True' || btn.getAttribute('data-active') === 'true';
+  const promotion = btn.getAttribute('data-promotion');
+  const type = btn.getAttribute('data-type');
+  const promoCode = btn.getAttribute('data-promotion-code') || '';
+
+  document.getElementById('edit-id').value = id ?? '';
+  document.getElementById('edit-title').value = title ?? '';
+  document.getElementById('edit-image').value = image ?? '';
+  document.getElementById('edit-start').value = start ?? '';
+  document.getElementById('edit-end').value = end ?? '';
+  document.getElementById('edit-active').checked = !!active;
+  document.getElementById('edit-type').value = type ?? 'Quảng cáo';
+  document.getElementById('edit-promotion-code').value = promoCode;
+});
+</script>
+}

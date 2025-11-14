@@ -1,0 +1,679 @@
+@page "/Admin/Chat"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
+@model AirCloud.Pages.Admin.ChatModel
+@{
+    ViewData["Title"] = "Chat hỗ trợ";
+    Layout = "~/Pages/Shared/_AdminLayout.cshtml";
+}
+
+<div class="admin-page">
+    <div class="page-header">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <h1 class="page-title">
+                    <i class="fas fa-comments"></i> Chat hỗ trợ
+                </h1>
+                <p class="page-subtitle">Hỗ trợ khách hàng qua chat trực tuyến</p>
+            </div>
+            <div class="col-md-6 text-end">
+                <div class="btn-group">
+                    <button id="btnCreateRoom" class="btn btn-primary" type="button">
+                        <i class="fas fa-plus"></i> Tạo phòng chat
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chat Stats -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card stat-card-primary">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon">
+                        <i class="fas fa-comments"></i>
+                    </div>
+                    <div class="stat-card-content">
+                        <h3 class="stat-card-number">@Model.TotalChats</h3>
+                        <p class="stat-card-label">Tổng cuộc trò chuyện</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card stat-card-success">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon">
+                        <i class="fas fa-user-check"></i>
+                    </div>
+                    <div class="stat-card-content">
+                        <h3 class="stat-card-number">@Model.ActiveChats</h3>
+                        <p class="stat-card-label">Đang hoạt động</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card stat-card-warning">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <div class="stat-card-content">
+                        <h3 class="stat-card-number">@Model.PendingChats</h3>
+                        <p class="stat-card-label">Chờ phản hồi</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card stat-card-info">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon">
+                        <i class="fas fa-star"></i>
+                    </div>
+                    <div class="stat-card-content">
+                        <h3 class="stat-card-number">@Model.AverageRating</h3>
+                        <p class="stat-card-label">Đánh giá TB</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Chat List -->
+        <div class="col-xl-4 col-lg-5 mb-4">
+            <div class="admin-card">
+                <div class="admin-card-header">
+                    <h5 class="admin-card-title">
+                        <i class="fas fa-list"></i> Danh sách chat
+                    </h5>
+                    <div class="card-actions">
+                        <div class="btn-group" id="filterGroup">
+                            <button data-st="all" class="btn btn-sm btn-outline-primary active">Tất cả</button>
+                            <button data-st="open" class="btn btn-sm btn-outline-primary">Hoạt động</button>
+                            <button data-st="pending" class="btn btn-sm btn-outline-primary">Chờ</button>
+                            <button data-st="closed" class="btn btn-sm btn-outline-secondary">Đã đóng</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="admin-card-body p-0">
+                    <div class="chat-list">
+                        <div class="text-center text-muted p-4">
+                            <i class="fas fa-inbox fa-2x mb-2"></i>
+                            <div>Chưa có cuộc trò chuyện</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Window -->
+        <div class="col-xl-8 col-lg-7 mb-4">
+            <div class="admin-card chat-window">
+                <div class="chat-header">
+                    <div class="chat-user-info">
+                        <div class="chat-user-details">
+                            <h6 class="chat-user-name">Chưa chọn cuộc trò chuyện</h6>
+                            <span class="chat-user-status">—</span>
+                        </div>
+                    </div>
+                    <div class="chat-actions">
+                        <button id="btnInfo" class="btn btn-sm btn-outline-primary" title="Thông tin">
+                            <i class="fas fa-info"></i>
+                        </button>
+                        <button id="btnTransfer" class="btn btn-sm btn-outline-warning" title="Chuyển">
+                            <i class="fas fa-exchange-alt"></i>
+                        </button>
+                        <button id="btnCloseTicket" class="btn btn-sm btn-outline-danger" title="Kết thúc">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="chat-messages" id="chatMessages">
+                    <div class="text-center text-muted p-5">
+                        <i class="fas fa-comments fa-2x mb-2"></i>
+                        <div>Chưa có tin nhắn</div>
+                    </div>
+                </div>
+
+                <div class="chat-input">
+                    <div class="input-group">
+                        <button class="btn btn-outline-secondary" type="button" title="Đính kèm">
+                            <i class="fas fa-paperclip"></i>
+                        </button>
+                        <input type="text" class="form-control" placeholder="Nhập tin nhắn..." />
+                        <button class="btn btn-outline-secondary" type="button" title="Emoji">
+                            <i class="fas fa-smile"></i>
+                        </button>
+                        <button class="btn btn-primary" type="button" title="Gửi">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                    <div id="typingBarAdmin" class="small text-muted mt-2" style="min-height:18px"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .chat-list {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .chat-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #f8f9fa;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+            .chat-item:hover {
+                background: #f8f9fa;
+            }
+
+            .chat-item.active {
+                background: #e3f2fd;
+                border-left: 3px solid #2196f3;
+            }
+
+        .chat-avatar {
+            position: relative;
+            margin-right: 15px;
+        }
+
+            .chat-avatar img {
+                width: 45px;
+                height: 45px;
+                border-radius: 50%;
+                object-fit: cover;
+            }
+
+        .chat-status {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 2px solid white;
+        }
+
+            .chat-status.online {
+                background: #4caf50;
+            }
+
+            .chat-status.offline {
+                background: #9e9e9e;
+            }
+
+        .chat-content {
+            flex: 1;
+            position: relative;
+        }
+
+        .chat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+
+        .chat-name {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .chat-time {
+            font-size: 12px;
+            color: #6c757d;
+        }
+
+        .chat-preview {
+            margin: 0;
+            font-size: 13px;
+            color: #6c757d;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .chat-window {
+            height: 600px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            padding: 20px;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .chat-user-info {
+            display: flex;
+            align-items: center;
+        }
+
+        .chat-user-avatar {
+            position: relative;
+            margin-right: 15px;
+        }
+
+            .chat-user-avatar img {
+                width: 40px;
+                height: 40px;
+                border-radius: 50%;
+                object-fit: cover;
+            }
+
+        .chat-user-name {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .chat-user-status {
+            font-size: 12px;
+            color: #4caf50;
+        }
+
+        .chat-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f8f9fa;
+        }
+
+        .message-item {
+            display: flex;
+            margin-bottom: 20px;
+            align-items: flex-end;
+        }
+
+            .message-item.sent {
+                flex-direction: row-reverse;
+            }
+
+        .message-avatar {
+            margin: 0 10px;
+        }
+
+            .message-avatar img {
+                width: 35px;
+                height: 35px;
+                border-radius: 50%;
+                object-fit: cover;
+            }
+
+        .message-content {
+            max-width: 70%;
+        }
+
+        .message-bubble {
+            background: white;
+            padding: 12px 16px;
+            border-radius: 18px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        .message-item.sent .message-bubble {
+            background: #2196f3;
+            color: white;
+        }
+
+        .message-bubble p {
+            margin: 0;
+            font-size: 14px;
+        }
+
+        .message-time {
+            font-size: 11px;
+            color: #6c757d;
+            margin-top: 5px;
+            display: block;
+        }
+
+        .message-item.sent .message-time {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .chat-input {
+            padding: 20px;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .input-group .btn {
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+
+    <!-- Ticket Info Modal -->
+    <div class="modal fade" id="ticketInfoModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-info-circle"></i> Thông tin Ticket</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="infoContent">Đang tải...</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Transfer Modal -->
+    <div class="modal fade" id="transferModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-exchange-alt"></i> Chuyển</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <select id="transferAdminSelect" class="form-select">
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button id="btnDoTransfer" type="button" class="btn btn-primary">Chuyển</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Room Modal -->
+    <div class="modal fade" id="createRoomModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-plus"></i> Tạo phòng chat</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="crUsername" class="form-label">Username người dùng</label>
+                        <input type="text" id="crUsername" class="form-control" placeholder="vd: admin">
+                    </div>
+                    <div class="mb-3">
+                        <label for="crSubject" class="form-label">Chủ đề</label>
+                        <input type="text" id="crSubject" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label for="crContent" class="form-label">Nội dung</label>
+                        <textarea id="crContent" class="form-control"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button id="btnDoCreate" type="button" class="btn btn-primary">Tạo</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+    <script>
+        const api = {
+            summary: '/api/support/summary',
+            tickets: (st) => `/api/support/tickets${st?`?status=${encodeURIComponent(st)}`:''}`,
+            messages: id => `/api/support/tickets/${id}/messages`,
+            reply: id => `/api/support/tickets/${id}/reply`,
+            close: id => `/api/support/tickets/${id}/close`,
+            transfer: id => `/api/support/tickets/${id}/transfer`,
+            create: '/api/support/tickets/admin-create',
+            admins: '/api/support/admins'
+        };
+
+        const els = {
+            total: document.querySelector('.stat-card-number:nth-of-type(1)'),
+            active: document.querySelectorAll('.stat-card-number')[1],
+            pending: document.querySelectorAll('.stat-card-number')[2],
+            rating: document.querySelectorAll('.stat-card-number')[3],
+            list: document.querySelector('.chat-list'),
+            messages: document.getElementById('chatMessages'),
+            input: document.querySelector('.chat-input input.form-control'),
+            sendBtn: document.querySelector('.chat-input .btn.btn-primary'),
+            headerName: document.querySelector('.chat-user-name'),
+            headerStatus: document.querySelector('.chat-user-status'),
+            typing: document.getElementById('typingBarAdmin')
+        };
+
+        let currentTicket = null;
+        let currentFilter = 'open'; // mặc định
+        let conn = null;
+        const renderedMessageIds = new Set();
+
+        // Filters
+        document.getElementById('filterGroup').addEventListener('click', (e)=>{
+            const btn = e.target.closest('button[data-st]');
+            if(!btn) return;
+            e.preventDefault();
+            currentFilter = btn.getAttribute('data-st');
+            document.querySelectorAll('#filterGroup button').forEach(b=>b.classList.remove('active'));
+            btn.classList.add('active');
+            loadTickets();
+        });
+
+        function renderSummary(s){
+            if(!s) return;
+            els.total.textContent = s.total ?? 0;
+            els.active.textContent = s.active ?? 0;
+            els.pending.textContent = s.pending ?? 0;
+            els.rating.textContent = s.averageRating ?? 0;
+        }
+
+        async function loadSummary(){
+            const r = await fetch(api.summary);
+            if(r.ok){ const d = await r.json(); renderSummary(d); }
+        }
+
+        function ticketItemHtml(t){
+            const time = t.lastMessageAt ? new Date(t.lastMessageAt).toLocaleString() : '';
+            const prev = t.lastMessage ? t.lastMessage : (t.content || '');
+            return `<div class="chat-item" data-id="${t.ticketId}">
+                      <div class="chat-content">
+                        <div class="chat-header"><h6 class="chat-name">${(t.userName||'User')}</h6><span class="chat-time">${time}</span></div>
+                        <p class="chat-preview">${(prev||'')}</p>
+                      </div>
+                    </div>`;
+        }
+
+  async function loadTickets(){
+    const r = await fetch(api.tickets(currentFilter));
+    if(!r.ok){ els.list.innerHTML = '<div class="text-muted p-4">Không tải được danh sách</div>'; return; }
+    const d = await r.json();
+    const items = (d.items||[]);
+    if(items.length===0){
+      els.list.innerHTML = '<div class="text-center text-muted p-4"><i class="fas fa-inbox fa-2x mb-2"></i><div>Chưa có cuộc trò chuyện</div></div>';
+    } else {
+      els.list.innerHTML = items.map(ticketItemHtml).join('');
+      els.list.querySelectorAll('.chat-item').forEach(li=>{
+        li.addEventListener('click', ()=> selectTicket(parseInt(li.getAttribute('data-id'))));
+      });
+    }
+  }
+
+  function renderMessages(msgs){
+    if(!Array.isArray(msgs)) return;
+    els.messages.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    msgs.forEach(m=>{
+      const item = document.createElement('div');
+      item.className = 'message-item ' + (m.isStaffReply ? 'sent' : '');
+      item.setAttribute('data-mid', m.messageId);
+      item.innerHTML = `<div class="message-content"><div class="message-bubble"><p>${(m.messageContent||'').replace(/</g,'&lt;')}</p><span class="message-time">${m.sentAt?new Date(m.sentAt).toLocaleString():''}</span></div></div>`;
+      frag.appendChild(item);
+      renderedMessageIds.add(m.messageId);
+    });
+    els.messages.appendChild(frag);
+    els.messages.scrollTop = els.messages.scrollHeight;
+  }
+
+  async function selectTicket(id){
+    currentTicket = id;
+    renderedMessageIds.clear();
+    const r = await fetch(api.messages(id));
+    if(r.ok){ const d = await r.json(); renderMessages(d.items||[]); }
+    els.headerName.textContent = `Ticket #${id}`;
+    els.headerStatus.textContent = '';
+    if(conn){ try{ await conn.invoke('JoinTicketGroup', id); } catch{} }
+    // mark seen
+    const last = els.messages.querySelector('[data-mid]:last-child');
+    if(last){ const mid = parseInt(last.getAttribute('data-mid')); if(mid && conn) conn.invoke('Seen', id, 'Admin', mid).catch(()=>{}); }
+  }
+
+  async function sendReply(){
+    if(!currentTicket) return;
+    const content = (els.input.value||'').trim();
+    if(!content) return;
+    els.sendBtn.disabled = true;
+    try{
+      const r = await fetch(api.reply(currentTicket), { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ content }) });
+      if(r.ok){ els.input.value=''; /* SignalR sẽ đẩy */ }
+    } finally { els.sendBtn.disabled = false; }
+  }
+
+  els.sendBtn.addEventListener('click', sendReply);
+  els.input.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); sendReply(); }});
+
+  // typing
+  let typingTimer=null; let lastTyping=false;
+  function emitTyping(is){ if(lastTyping===is) return; lastTyping=is; if(conn && currentTicket) conn.invoke('Typing', currentTicket, 'Admin', is).catch(()=>{}); }
+  els.input.addEventListener('input', ()=>{ emitTyping(true); clearTimeout(typingTimer); typingTimer=setTimeout(()=>emitTyping(false), 800); });
+
+  // Close ticket
+  document.getElementById('btnCloseTicket').addEventListener('click', async ()=>{
+    if(!currentTicket) return;
+    if(!confirm('Đóng ticket này?')) return;
+    const r = await fetch(api.close(currentTicket), { method:'POST' });
+    if(r.ok){
+      currentTicket = null;
+      els.messages.innerHTML = '<div class="text-center text-muted p-5"><i class="fas fa-comments fa-2x mb-2"></i><div>Chưa có tin nhắn</div></div>';
+      els.headerName.textContent = 'Chưa chọn cuộc trò chuyện';
+      await loadSummary();
+      await loadTickets();
+    }
+  });
+
+  // Info
+  document.getElementById('btnInfo').addEventListener('click', async ()=>{
+    if(!currentTicket) return;
+    const r = await fetch(`/api/support/tickets/${currentTicket}/info`);
+    const box = document.getElementById('infoContent');
+    if(r.ok){
+      const d = await r.json();
+      const t = d.ticket, u = d.user, b = d.bookings||[];
+      box.innerHTML = `
+        <div class="mb-2"><strong>Ticket:</strong> #${t.ticketId} • ${t.status}</div>
+        <div class="mb-2"><strong>Chủ đề:</strong> ${t.subject||''}</div>
+        <div class="mb-2"><strong>Người dùng:</strong> ${(u?.fullName||'')} (ID: ${u?.accountId||''})</div>
+        <div class="mb-3"><i class="fas fa-envelope"></i> ${u?.email||''}</div>
+        <div><strong>Đơn đặt gần đây</strong></div>
+        <ul class="list-group mb-2">${b.map(x=>`<li class="list-group-item d-flex justify-content-between"><span>Mã: ${x.code||'N/A'}</span><span class="text-muted small">${x.createdAt?new Date(x.createdAt).toLocaleString():''}</span></li>`).join('') || '<li class="list-group-item text-muted">Không có</li>'}</ul>
+      `;
+    } else { box.textContent = 'Không tải được thông tin'; }
+    const modal = new bootstrap.Modal(document.getElementById('ticketInfoModal'));
+    modal.show();
+  });
+
+  // Transfer
+  let transferModal = null; let adminOptions = [];
+  async function ensureAdmins(){
+    if(adminOptions.length>0) return adminOptions;
+    const r = await fetch('/api/support/admins');
+    if(r.ok){ const d = await r.json(); adminOptions = d.items||[]; }
+    return adminOptions;
+  }
+  document.getElementById('btnTransfer').addEventListener('click', async ()=>{
+    if(!currentTicket) return;
+    await ensureAdmins();
+    const sel = document.getElementById('transferAdminSelect');
+    sel.innerHTML = adminOptions.map(a=>`<option value="${a.accountId}">${a.name} (${a.email||'N/A'})</option>`).join('');
+    transferModal = new bootstrap.Modal(document.getElementById('transferModal'));
+    transferModal.show();
+  });
+  document.getElementById('btnDoTransfer').addEventListener('click', async ()=>{
+    if(!currentTicket) return;
+    const toId = parseInt(document.getElementById('transferAdminSelect').value);
+    if(!toId) return;
+    const r = await fetch(`/api/support/tickets/${currentTicket}/transfer`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ toAdminId: toId }) });
+    if(r.ok){
+      transferModal?.hide();
+      await loadTickets();
+    }
+  });
+
+  // Create room
+  let createModal = null;
+  document.getElementById('btnCreateRoom').addEventListener('click', ()=>{
+    createModal = new bootstrap.Modal(document.getElementById('createRoomModal'));
+    document.getElementById('crUsername').value='';
+    document.getElementById('crSubject').value='Hỗ trợ';
+    document.getElementById('crContent').value='';
+    createModal.show();
+  });
+  document.getElementById('btnDoCreate').addEventListener('click', async ()=>{
+    const accountUsername = document.getElementById('crUsername').value.trim();
+    const subject = document.getElementById('crSubject').value.trim();
+    const content = document.getElementById('crContent').value.trim();
+    const payload = { subject: subject||'Hỗ trợ', content: content||null };
+    if(accountUsername) payload.accountUsername = accountUsername;
+    const r = await fetch('/api/support/tickets/admin-create', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    if(r.ok){
+      createModal?.hide();
+      await loadTickets();
+      await loadSummary();
+    }
+  });
+
+  async function initSignalR(){
+    conn = new signalR.HubConnectionBuilder().withUrl('/hubs/support').withAutomaticReconnect().build();
+    conn.on('ticket:new', (t)=>{ loadTickets(); loadSummary(); });
+    conn.on('message:new', (m)=>{
+      if(currentTicket && m.ticketId === currentTicket){
+        if(!renderedMessageIds.has(m.messageId)){
+          renderMessages([m]);
+        }
+      }
+    });
+    conn.on('typing', (t)=>{ if(currentTicket && t.ticketId===currentTicket && t.senderRole==='User'){ els.typing.textContent = t.isTyping ? 'Khách đang gõ...' : ''; }});
+    conn.on('seen', (s)=>{ if(currentTicket && s.ticketId===currentTicket && s.senderRole==='User'){ els.typing.textContent = 'Khách đã xem'; setTimeout(()=>{ if(els.typing.textContent==='Khách đã xem') els.typing.textContent=''; }, 1500);} });
+    await conn.start();
+    // join admin group
+    try{ await conn.invoke('JoinAdmins'); } catch{}
+    if(currentTicket) await conn.invoke('JoinTicketGroup', currentTicket);
+  }
+
+  // boot
+  loadSummary();
+  loadTickets();
+  initSignalR();
+</script>
+}

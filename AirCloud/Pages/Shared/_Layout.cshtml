@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewBag.Title - AirCloud</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" />
+    <link rel="stylesheet" href="~/css/auth.css" />
+    <style>
+        body {
+            background-color: #fafafa;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        /* HEADER */
+        .navbar {
+            background-color: #d32f2f !important; /* đỏ chính */
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            color: white !important;
+            letter-spacing: 1px;
+        }
+
+        .nav-link {
+            color: white !important;
+            font-weight: 500;
+        }
+
+            .nav-link:hover {
+                color: #ffecec !important;
+            }
+
+        /* Navbar buttons */
+        .navbar .btn-primary {
+            padding: 8px 20px;
+            font-size: 14px;
+            border-radius: 8px;
+            margin-left: 8px;
+        }
+
+        .navbar .nav-link i {
+            font-size: 14px;
+        }
+
+        .navbar .nav-item {
+            display: flex;
+            align-items: center;
+        }
+
+        .navbar .nav-link .rounded-circle {
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .navbar .nav-link:hover .rounded-circle {
+            border-color: rgba(255, 255, 255, 0.6);
+            transform: scale(1.05);
+        }
+
+        /* FOOTER */
+        footer {
+            background-color: #d32f2f;
+            color: white;
+            padding: 15px 0;
+            margin-top: 50px;
+        }
+        /* Floating chat */
+        .ac-chat-fab {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: #d32f2f;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,.2);
+            cursor: pointer;
+            z-index: 1050;
+        }
+        .ac-chat-fab:hover { filter: brightness(0.95); }
+        .ac-chat-badge {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            background: #ff1f1f;
+            color: #fff;
+            border-radius: 999px;
+            padding: 2px 6px;
+            font-size: 12px;
+            line-height: 1;
+            box-shadow: 0 4px 10px rgba(0,0,0,.15);
+        }
+        .ac-chat-panel {
+            position: fixed;
+            right: 24px;
+            bottom: 90px;
+            width: 340px;
+            height: 520px;
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 18px 50px rgba(0,0,0,.25);
+            overflow: hidden;
+            display: none;
+            z-index: 1049;
+        }
+        .ac-chat-header {
+            height: 56px;
+            background: linear-gradient(135deg, #e64a4a, #d32f2f);
+            color: #fff;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 600;
+        }
+        .ac-chat-close { color: #fff; opacity: .9; cursor: pointer; }
+        .ac-chat-iframe { width: 100%; height: calc(100% - 56px); border: 0; }
+    </style>
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark shadow-sm">
+            <div class="container">
+                <a class="navbar-brand" asp-area="" asp-page="/Account/Home">✈ AirCloud</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                        aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                        <li class="nav-item"><a class="nav-link" asp-area="" asp-page="/Account/Home">Trang chủ</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-area="" asp-page="/Flights">Chuyến bay</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-area="" asp-page="/Account/Promotions">Khuyến mãi</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-area="" asp-page="/Products/Index">Sản phẩm</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-area="" asp-page="/Contact">Liên hệ</a></li>
+                    </ul>
+                    <ul class="navbar-nav ms-auto">
+                        @await Html.PartialAsync("_LoginPartial")
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="text-center">
+        <p>&copy; 2025 AirCloud - Bay cùng đam mê</p>
+    </footer>
+
+    <!-- Floating chat -->
+    <div id="acChatFab" class="ac-chat-fab" title="Hỗ trợ">
+        <i class="fas fa-comments"></i>
+        <span id="acChatBadge" class="ac-chat-badge" style="display:none">0</span>
+    </div>
+    <div id="acChatPanel" class="ac-chat-panel">
+        <div class="ac-chat-header">
+            <span>AirCloud Assistant</span>
+            <span id="acChatClose" class="ac-chat-close"><i class="fas fa-times"></i></span>
+        </div>
+        <iframe class="ac-chat-iframe" src="/Support/ChatEmbed"></iframe>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+    <script>
+        (function(){
+            const fab = document.getElementById('acChatFab');
+            const panel = document.getElementById('acChatPanel');
+            const closeBtn = document.getElementById('acChatClose');
+            const badge = document.getElementById('acChatBadge');
+
+            function togglePanel(show){ panel.style.display = show ? 'block' : 'none'; }
+            fab?.addEventListener('click', ()=> togglePanel(panel.style.display !== 'block'));
+            closeBtn?.addEventListener('click', ()=> togglePanel(false));
+
+            async function updateBadge(){
+                try{
+                    const r = await fetch('/api/support/my', { credentials: 'include' });
+                    if(!r.ok) return;
+                    const data = await r.json();
+                    const items = (data && data.items) ? data.items : [];
+                    const open = items.filter(x => (x.status || 'Open') !== 'Closed').length;
+                    if(open > 0){ badge.textContent = open; badge.style.display = 'inline-block'; }
+                    else { badge.style.display = 'none'; }
+                    return items.map(x => x.ticketId);
+                }catch{ return []; }
+            }
+
+            (async () => {
+                const ticketIds = await updateBadge();
+                try{
+                    const conn = new signalR.HubConnectionBuilder().withUrl('/hubs/support').withAutomaticReconnect().build();
+                    conn.on('message:new', async (m)=>{
+                        if(ticketIds && ticketIds.includes(m.ticketId)){
+                            await updateBadge();
+                        }
+                    });
+                    await conn.start();
+                    // join all user's ticket groups so we receive message:new
+                    if(Array.isArray(ticketIds)){
+                        for(const id of ticketIds){
+                            try{ await conn.invoke('JoinTicketGroup', id); } catch{}
+                        }
+                    }
+                }catch{}
+            })();
+            
+        })();
+    </script>
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

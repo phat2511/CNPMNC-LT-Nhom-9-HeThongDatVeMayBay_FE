@@ -1,0 +1,269 @@
+﻿@page
+@model AirCloud.Pages.Account.ProfileModel
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@{
+    ViewData["Title"] = "Hồ sơ cá nhân";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="auth-card mb-4">
+                <div class="auth-header">
+                    <h2>Hồ sơ cá nhân</h2>
+                    <p>Quản lý thông tin tài khoản của bạn</p>
+                </div>
+                <div class="profile-info text-center mb-4">
+                    <h4>@Model.Profile.FullName</h4>
+                    <p class="text-muted mb-1">@Model.Profile.Role</p>
+                    <p class="text-muted">Điểm thưởng: @Model.Profile.LoyaltyPoints điểm</p>
+                </div>
+            </div>
+
+            <div class="profile-content">
+                @if (TempData["ProfileSuccess"] != null)
+                {
+                    <div class="alert alert-success">@TempData["ProfileSuccess"]</div>
+                }
+                @if (TempData["ProfileError"] != null)
+                {
+                    <div class="alert alert-danger">@TempData["ProfileError"]</div>
+                }
+
+                <!-- Thông tin cơ bản -->
+                <div class="auth-card mb-4">
+                    <div class="auth-header">
+                        <h5><i class="fas fa-user me-2"></i>Thông tin cá nhân</h5>
+                    </div>
+                    <div class="auth-form">
+                        <form method="post" asp-page-handler="Update">
+                            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                            @Html.AntiForgeryToken()
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">Họ và tên</label>
+                                        <input asp-for="UpdateInput.FullName" class="form-control" />
+                                        <span asp-validation-for="UpdateInput.FullName" class="text-danger"></span>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Username</label>
+                                        <input asp-for="UpdateInput.Username" class="form-control" />
+                                        <span asp-validation-for="UpdateInput.Username" class="text-danger"></span>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">Email</label>
+                                        <input asp-for="UpdateInput.Email" class="form-control" />
+                                        <span asp-validation-for="UpdateInput.Email" class="text-danger"></span>
+                                        @if (!Model.Profile.IsEmailConfirmed)
+                                        {
+                                            <small class="text-warning">
+                                                <i class="fas fa-exclamation-triangle"></i> Email chưa được xác minh
+                                                <button type="submit" formaction="?handler=SendVerifyEmail" formmethod="post" class="btn btn-sm btn-outline-warning ms-2">Gửi mã</button>
+                                            </small>
+                                            <div class="input-group input-group-sm mt-2">
+                                                <input name="token" class="form-control" placeholder="Nhập mã xác minh" />
+                                                <button type="submit" formaction="?handler=VerifyEmail" formmethod="post" class="btn btn-success">Xác minh</button>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <small class="text-success">
+                                                <i class="fas fa-check-circle"></i> Email đã được xác minh
+                                            </small>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">Số điện thoại</label>
+                                        <input asp-for="UpdateInput.Phone" class="form-control" />
+                                        <span asp-validation-for="UpdateInput.Phone" class="text-danger"></span>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">Ngày sinh</label>
+                                        <input asp-for="UpdateInput.DateOfBirth"
+                                               type="date"
+                                               class="form-control"
+                                               value="@(Model.UpdateInput.DateOfBirth?.ToString("yyyy-MM-dd"))" />
+                                        <span asp-validation-for="UpdateInput.DateOfBirth" class="text-danger"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-block">
+                                <i class="fas fa-save me-2"></i>Cập nhật thông tin
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Bảo mật -->
+                <div class="auth-card mb-4">
+                    <div class="auth-header">
+                        <h5><i class="fas fa-shield-alt me-2"></i>Bảo mật tài khoản</h5>
+                    </div>
+                    <div class="auth-form">
+                        <div class="security-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6>Đổi mật khẩu</h6>
+                                    <p class="text-muted">Cập nhật mật khẩu để bảo vệ tài khoản</p>
+                                </div>
+                                <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#changePasswordModal">
+                                    Đổi mật khẩu
+                                </button>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <div class="security-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6>Xác thực 2 lớp</h6>
+                                    <p class="text-muted">Tăng cường bảo mật với mã xác thực</p>
+                                    @if (Model.Profile.IsTwoFactorEnabled)
+                                    {
+                                        <span class="badge bg-success">Đã bật</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning">Chưa bật</span>
+                                    }
+                                </div>
+                                @if (Model.Profile.IsTwoFactorEnabled)
+                                {
+                                    <form method="post" asp-page-handler="Disable2FA">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-outline-danger">Tắt 2FA</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form method="post" asp-page-handler="Send2FA" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-outline-secondary me-2">Gửi mã</button>
+                                    </form>
+                                    <form method="post" asp-page-handler="Enable2FA" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <div class="input-group">
+                                            <input name="code" class="form-control" placeholder="Nhập mã 2FA" />
+                                            <button type="submit" class="btn btn-outline-success">Bật 2FA</button>
+                                        </div>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        @{
+                            var isLocked = Model.Profile.IsLocked;
+                        }
+                        <div class="d-flex gap-2">
+                            @if (!isLocked)
+                            {
+                                <form method="post" asp-page-handler="LockSelf">
+                                    <button class="btn btn-warning">Khóa tài khoản</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <form method="post" asp-page-handler="UnlockSelf">
+                                    <button class="btn btn-success">Mở khóa</button>
+                                </form>
+                            }
+                            <form method="post" asp-page-handler="HardDelete" onsubmit="return confirm('Xóa vĩnh viễn?');">
+                                <button class="btn btn-danger">Xóa tài khoản</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thống kê -->
+                <div class="auth-card">
+                    <div class="auth-header">
+                        <h5><i class="fas fa-chart-line me-2"></i>Thống kê tài khoản</h5>
+                    </div>
+                    <div class="auth-form">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="stat-item">
+                                    <h6>Ngày tạo</h6>
+                                    <p>@Model.Profile.CreatedAt?.ToString("dd/MM/yyyy")</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="stat-item">
+                                    <h6>Đăng nhập cuối</h6>
+                                    @if (Model.Profile.LastLoginAt.HasValue)
+                                    {
+                                        // Convert UTC to Vietnam timezone (UTC+7)
+                                        var vietnamTime = Model.Profile.LastLoginAt.Value.AddHours(7);
+                                        <p>@vietnamTime.ToString("dd/MM/yyyy HH:mm")</p>
+                                    }
+                                    else
+                                    {
+                                        <p class="text-muted">Chưa đăng nhập</p>
+                                    }
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="stat-item">
+                                    <h6>Điểm thưởng</h6>
+                                    <p>@Model.Profile.LoyaltyPoints điểm</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal đổi mật khẩu -->
+<div class="modal fade" id="changePasswordModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Đổi mật khẩu</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" asp-page-handler="ChangePassword">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label class="form-label">Mật khẩu hiện tại</label>
+                        <input asp-for="ChangePasswordInput.CurrentPassword" type="password" class="form-control" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Mật khẩu mới</label>
+                        <input asp-for="ChangePasswordInput.NewPassword" type="password" class="form-control" />
+                        <small class="text-muted">8-30 ký tự, gồm hoa, thường, số, ký tự đặc biệt</small>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Xác nhận mật khẩu mới</label>
+                        <input asp-for="ChangePasswordInput.ConfirmNewPassword" type="password" class="form-control" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Đổi mật khẩu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Không cần JS đặc biệt: đã dùng form submit
+    </script>
+}

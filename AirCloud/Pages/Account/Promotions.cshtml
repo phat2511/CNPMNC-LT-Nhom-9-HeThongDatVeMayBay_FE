@@ -1,0 +1,62 @@
+@page
+@model AirCloud.Pages.Account.PromotionsModel
+@{
+    ViewData["Title"] = "Khuyến mãi";
+}
+<div class="container py-3">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0"><i class="fas fa-tags me-2 text-primary"></i>Khuyến mãi</h3>
+    @if (!string.IsNullOrEmpty(Model.HighlightCode))
+    {
+        <span class="badge bg-primary">Mã được chọn: @Model.HighlightCode</span>
+    }
+  </div>
+  @if (Model.Items.Count == 0)
+  {
+    <div class="text-muted">Hiện chưa có khuyến mãi.</div>
+  }
+  else
+  {
+    <div class="row g-3">
+      @foreach (var p in Model.Items)
+      {
+        var highlight = string.Equals(p.Code, Model.HighlightCode, System.StringComparison.OrdinalIgnoreCase);
+        <div class="col-md-4">
+          <div class="card h-100 @(highlight?"border-primary shadow":"")">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <h5 class="card-title mb-0">@p.Code</h5>
+                @if (p.DiscountPercent.HasValue)
+                {
+                  <span class="badge bg-success">-@p.DiscountPercent.Value%</span>
+                }
+              </div>
+              <p class="card-text text-muted">@p.Description</p>
+              <div class="small text-muted">
+                Từ: @(p.StartDate?.ToString("dd/MM/yyyy") ?? "-")<br/>
+                Đến: @(p.EndDate?.ToString("dd/MM/yyyy") ?? "-")
+              </div>
+            </div>
+            <div class="card-footer bg-white d-flex gap-2">
+              <button class="btn btn-sm btn-primary" type="button" onclick="copyCode('@p.Code')"><i class="fas fa-copy me-1"></i>Sao chép mã</button>
+              @if (!string.IsNullOrEmpty(Model.HighlightCode))
+              {
+                <a class="btn btn-sm btn-outline-secondary" href="/Account/Promotions">Xem tất cả</a>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@section Scripts{
+<script>
+function copyCode(code){
+  navigator.clipboard.writeText(code).then(()=>{
+    const btns = document.querySelectorAll('button');
+  });
+}
+</script>
+}

@@ -1,0 +1,175 @@
+@page
+@model AirCloud.Pages.Admin.ReviewsModel
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
+@{
+    ViewData["Title"] = "Quản lý đánh giá";
+}
+<div>
+    <div class="mb-3">
+        <h2 class="dashboard-title"><i class="fas fa-star me-2 text-warning"></i>Quản lý đánh giá</h2>
+        <p class="dashboard-subtitle">Quản lý và duyệt các đánh giá của khách hàng</p>
+    </div>
+
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <h6 class="admin-card-title mb-0"><i class="fas fa-filter me-2 text-primary"></i>Bộ lọc</h6>
+        </div>
+        <div class="admin-card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-lg-2 col-md-3">
+                    <label class="form-label">Trạng thái</label>
+                    <select class="form-select" name="status" value="@Model.FilterStatus">
+                        <option value="">Tất cả</option>
+                        <option value="Pending" selected="@(Model.FilterStatus=="Pending")">Đang chờ duyệt</option>
+                        <option value="Approved" selected="@(Model.FilterStatus=="Approved")">Đã duyệt</option>
+                        <option value="Rejected" selected="@(Model.FilterStatus=="Rejected")">Đã từ chối</option>
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-3">
+                    <label class="form-label">Điểm</label>
+                    <select class="form-select" name="rating">
+                        <option value="">Tất cả</option>
+                        @for (var i = 5; i >= 1; i--)
+                        {
+                            <option value="@i" selected="@(Model.FilterRating==i)">@i sao</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-3">
+                    <label class="form-label">Đối tượng</label>
+                    <select class="form-select" name="targetType">
+                        <option value="">Tất cả</option>
+                        <option value="Booking" selected="@(Model.FilterTargetType=="Booking")">Đặt chỗ</option>
+                        <option value="Service" selected="@(Model.FilterTargetType=="Service")">Dịch vụ</option>
+                        <option value="FlightInstance" selected="@(Model.FilterTargetType=="FlightInstance")">Chuyến bay</option>
+                    </select>
+                </div>
+                <div class="col-lg-4 col-md-6">
+                    <label class="form-label">Từ khóa</label>
+                    <input class="form-control" name="q" value="@Model.FilterKeyword" placeholder="Tiêu đề hoặc nội dung..." />
+                </div>
+                <div class="col-lg-2 col-md-6 d-grid">
+                    <button class="btn btn-primary" type="submit"><i class="fas fa-search me-1"></i>Lọc</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card stat-card-info">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon"><i class="fas fa-list"></i></div>
+                    <div class="stat-card-content">
+                        <div class="stat-card-number">@Model.StatsTotal</div>
+                        <div class="stat-card-label">Tổng đánh giá</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card stat-card-warning">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon"><i class="fas fa-hourglass-half"></i></div>
+                    <div class="stat-card-content">
+                        <div class="stat-card-number">@Model.StatsPending</div>
+                        <div class="stat-card-label">Đang chờ duyệt</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card stat-card-success">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon"><i class="fas fa-check"></i></div>
+                    <div class="stat-card-content">
+                        <div class="stat-card-number">@Model.StatsApproved</div>
+                        <div class="stat-card-label">Đã duyệt</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card stat-card-primary">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon"><i class="fas fa-ban"></i></div>
+                    <div class="stat-card-content">
+                        <div class="stat-card-number">@Model.StatsRejected</div>
+                        <div class="stat-card-label">Đã từ chối</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <h6 class="admin-card-title mb-0"><i class="fas fa-table me-2 text-secondary"></i>Danh sách</h6>
+        </div>
+        <div class="admin-card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Người dùng</th>
+                            <th>Đối tượng</th>
+                            <th>Điểm</th>
+                            <th>Tiêu đề</th>
+                            <th>Trạng thái</th>
+                            <th>Tạo lúc</th>
+                            <th>Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center py-5 text-muted">
+                                <i class="fas fa-database fa-2x mb-2"></i>
+                                <div>Chưa có dữ liệu.</div>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        var idx = 1;
+                        foreach (var r in Model.Items)
+                        {
+                            <tr>
+                                <td>@idx</td>
+                                <td>@r.AccountName (#@r.AccountId)</td>
+                                <td>@r.TargetType @r.TargetId</td>
+                                <td>
+                                    @for (int s = 1; s <= 5; s++)
+                                    {
+                                        <i class="@(s <= r.Rating ? "fas fa-star text-warning" : "far fa-star text-muted")"></i>
+                                    }
+                                </td>
+                                <td>@r.Title</td>
+                                <td><span class="badge bg-@Model.BadgeClass(r.Status)">@r.Status</span></td>
+                                <td>@r.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>
+                                    <form method="post" asp-page-handler="Approve" class="d-inline">
+                                        <input type="hidden" name="id" value="@r.ReviewId"/>
+                                        <button class="btn btn-sm btn-success" @(r.Status=="Approved"?"disabled":"") title="Duyệt"><i class="fas fa-check"></i></button>
+                                    </form>
+                                    <form method="post" asp-page-handler="Reject" class="d-inline ms-1">
+                                        <input type="hidden" name="id" value="@r.ReviewId"/>
+                                        <button class="btn btn-sm btn-warning" @(r.Status=="Rejected"?"disabled":"") title="Từ chối"><i class="fas fa-ban"></i></button>
+                                    </form>
+                                    <form method="post" asp-page-handler="Delete" class="d-inline ms-1" onsubmit="return confirm('Xóa đánh giá này?')">
+                                        <input type="hidden" name="id" value="@r.ReviewId"/>
+                                        <button class="btn btn-sm btn-danger" title="Xóa"><i class="fas fa-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                            idx++;
+                        }
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

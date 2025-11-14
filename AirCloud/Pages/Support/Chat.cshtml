@@ -1,0 +1,97 @@
+@page
+@model AirCloud.Pages.Support.ChatModel
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@{
+    ViewData["Title"] = "Hỗ trợ khách hàng";
+}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="auth-card mb-3">
+                <div class="auth-header d-flex justify-content-between align-items-center">
+                    <h5><i class="fas fa-headset me-2"></i>Hỗ trợ khách hàng</h5>
+                    <a class="btn btn-outline-secondary" asp-page="/Index">Về trang chủ</a>
+                </div>
+                <div class="auth-form">
+                    <div class="mb-3">
+                        <label class="form-label">Nội dung cần hỗ trợ</label>
+                        <div class="input-group">
+                            <input id="support-input" class="form-control" placeholder="Nhập câu hỏi, ví dụ: Đổi vé như thế nào?" />
+                            <button class="btn btn-primary" id="btn-send">Gửi</button>
+                        </div>
+                        <small class="text-muted">Chatbot sẽ gợi ý trả lời nhanh theo từ khóa. Nếu cần người thật hỗ trợ, chúng tôi sẽ tạo ticket.</small>
+                    </div>
+
+                    <div id="suggestions" class="list-group mb-3" style="display:none"></div>
+
+                    <h6 class="mt-4">Yêu cầu gần đây</h6>
+                    <ul class="list-group">
+                        @foreach (var t in Model.MyTickets)
+                        {
+                            <li class="list-group-item">
+                                <a class="text-decoration-none d-flex justify-content-between align-items-start" href="/Support/Ticket/@t.TicketId">
+                                    <div>
+                                        <strong>@t.Subject</strong>
+                                        <div class="text-muted small">@t.Content</div>
+                                    </div>
+                                    <span class="badge bg-@(t.Status == "Closed" ? "secondary" : "info")">@t.Status</span>
+                                </a>
+                            </li>
+                        }
+                        @if (!Model.MyTickets.Any())
+                        {
+                            <li class="list-group-item text-muted">Chưa có yêu cầu nào.</li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+const $input = document.getElementById('support-input');
+const $sugg  = document.getElementById('suggestions');
+const $send  = document.getElementById('btn-send');
+
+let lastQuery = '';
+async function fetchSuggest(q){
+  if(!q || q.length < 2){ $sugg.style.display='none'; $sugg.innerHTML=''; return; }
+  lastQuery = q;
+  const res = await fetch(`/api/support/auto?q=${encodeURIComponent(q)}`);
+  if(!res.ok) return;
+  const data = await res.json();
+  if(lastQuery !== q) return; // avoid race
+  const items = (data && data.suggestions) || [];
+  if(items.length === 0){ $sugg.style.display='none'; $sugg.innerHTML=''; return; }
+  $sugg.innerHTML = items.map(x =>
+    `<button type="button" class="list-group-item list-group-item-action" data-text="${encodeURIComponent(x.responseText)}"><strong>${x.keyword ?? ''}</strong><div class="small text-muted">${x.responseText}</div></button>`
+  ).join('');
+  $sugg.style.display='block';
+  [...$sugg.querySelectorAll('button')].forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const text = decodeURIComponent(btn.getAttribute('data-text'));
+      $input.value = text;
+      $sugg.style.display='none';
+    });
+  });
+}
+
+$input.addEventListener('input', e => fetchSuggest(e.target.value));
+
+async function sendTicket(){
+  const content = ($input.value || '').trim();
+  if(!content) return;
+  const res = await fetch('/api/support/ticket', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ subject: 'Hỗ trợ', content }) });
+  if(res.ok){
+    location.reload();
+  } else {
+    alert('Gửi yêu cầu thất bại.');
+  }
+}
+$send.addEventListener('click', sendTicket);
+$input.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); sendTicket(); }});
+</script>
+}

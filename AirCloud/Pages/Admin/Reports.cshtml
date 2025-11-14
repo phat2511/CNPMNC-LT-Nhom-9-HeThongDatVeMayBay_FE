@@ -1,0 +1,192 @@
+﻿@page
+@model AirCloud.Pages.Admin.ReportsModel
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
+@{
+    ViewData["Title"] = "Báo cáo doanh thu";
+    Layout = "~/Pages/Shared/_AdminLayout.cshtml";
+}
+
+<div class="admin-page">
+    <div class="page-header">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <h1 class="page-title">
+                    <i class="fas fa-chart-bar"></i> Báo cáo doanh thu
+                </h1>
+                <p class="page-subtitle">Phân tích và báo cáo doanh thu chi tiết</p>
+            </div>
+            <div class="col-md-6 text-end">
+                <div class="btn-group">
+                    <button class="btn btn-outline-primary">
+                        <i class="fas fa-download"></i> Xuất Excel
+                    </button>
+                    <button class="btn btn-outline-primary">
+                        <i class="fas fa-file-pdf"></i> Xuất PDF
+                    </button>
+                    <button class="btn btn-primary">
+                        <i class="fas fa-sync"></i> Làm mới
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Revenue Stats (layout only) -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card stat-card-primary">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon">
+                        <i class="fas fa-dollar-sign"></i>
+                    </div>
+                    <div class="stat-card-content">
+                        <h3 class="stat-card-number"><i class="fas fa-database text-muted"></i></h3>
+                        <p class="stat-card-label">Tổng doanh thu</p>
+                        <div class="stat-card-trend">
+                            <i class="fas fa-arrow-up text-success"></i>
+                            <span class="text-success">+15%</span>
+                            <span class="text-muted">so với tháng trước</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card stat-card-success">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div class="stat-card-content">
+                        <h3 class="stat-card-number"><i class="fas fa-database text-muted"></i></h3>
+                        <p class="stat-card-label">Doanh thu tháng này</p>
+                        <div class="stat-card-trend">
+                            <i class="fas fa-arrow-up text-success"></i>
+                            <span class="text-success">+8%</span>
+                            <span class="text-muted">so với tháng trước</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card stat-card-warning">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon">
+                        <i class="fas fa-plane"></i>
+                    </div>
+                    <div class="stat-card-content">
+                        <h3 class="stat-card-number"><i class="fas fa-database text-muted"></i></h3>
+                        <p class="stat-card-label">Tổng đặt vé</p>
+                        <div class="stat-card-trend">
+                            <i class="fas fa-arrow-up text-success"></i>
+                            <span class="text-success">+12%</span>
+                            <span class="text-muted">so với tháng trước</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card stat-card-info">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon">
+                        <i class="fas fa-percentage"></i>
+                    </div>
+                    <div class="stat-card-content">
+                        <h3 class="stat-card-number"><i class="fas fa-database text-muted"></i></h3>
+                        <p class="stat-card-label">Giá trị đơn hàng TB</p>
+                        <div class="stat-card-trend">
+                            <i class="fas fa-arrow-up text-success"></i>
+                            <span class="text-success">+5%</span>
+                            <span class="text-muted">so với tháng trước</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Date Range Filter -->
+    <div class="admin-card mb-4">
+        <div class="admin-card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Từ ngày</label>
+                    <input asp-for="FromDate" type="date" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Đến ngày</label>
+                    <input asp-for="ToDate" type="date" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Loại báo cáo</label>
+                    <select asp-for="ReportType" class="form-select">
+                        <option value="daily">Hàng ngày</option>
+                        <option value="weekly">Hàng tuần</option>
+                        <option value="monthly">Hàng tháng</option>
+                        <option value="yearly">Hàng năm</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">&nbsp;</label>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-filter"></i> Lọc dữ liệu
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row mb-4">
+        <div class="col-xl-8 col-lg-7 mb-4">
+            <div class="admin-card">
+                <div class="admin-card-header">
+                    <h5 class="admin-card-title">
+                        <i class="fas fa-chart-line"></i> Biểu đồ doanh thu
+                    </h5>
+                    <div class="card-actions">
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-outline-primary active">Ngày</button>
+                            <button class="btn btn-sm btn-outline-primary">Tuần</button>
+                            <button class="btn btn-sm btn-outline-primary">Tháng</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="admin-card-body text-center text-muted py-5">
+                    <i class="fas fa-chart-line fa-2x mb-3"></i>
+                    <div>Chưa có dữ liệu để vẽ biểu đồ.</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-4 col-lg-5 mb-4">
+            <div class="admin-card">
+                <div class="admin-card-header">
+                    <h5 class="admin-card-title">
+                        <i class="fas fa-chart-pie"></i> Phân bố doanh thu
+                    </h5>
+                </div>
+                <div class="admin-card-body text-center text-muted py-5">
+                    <i class="fas fa-chart-pie fa-2x mb-3"></i>
+                    <div>Chưa có dữ liệu để hiển thị.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Revenue Table -->
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <h5 class="admin-card-title">
+                <i class="fas fa-table"></i> Chi tiết doanh thu
+            </h5>
+        </div>
+        <div class="admin-card-body text-center text-muted py-5">
+            <i class="fas fa-database fa-2x mb-3"></i>
+            <div>Chưa có dữ liệu chi tiết.</div>
+        </div>
+    </div>
+</div>
+
+@section Scripts { }

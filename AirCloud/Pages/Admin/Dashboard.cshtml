@@ -1,0 +1,187 @@
+﻿@page
+@model AirCloud.Pages.Admin.DashboardModel
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
+@{
+    ViewData["Title"] = "Admin Dashboard";
+    Layout = "~/Pages/Shared/_AdminLayout.cshtml";
+}
+
+<div class="admin-dashboard">
+    <!-- Header -->
+    <div class="dashboard-header">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <h1 class="dashboard-title">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </h1>
+                <p class="dashboard-subtitle">Tổng quan hệ thống AirCloud</p>
+            </div>
+            <div class="col-md-6 text-end">
+                <div class="dashboard-date">
+                    <i class="fas fa-calendar"></i>
+                    @DateTime.Now.ToString("dddd, dd MMMM yyyy")
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card stat-card-primary">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div class="stat-card-content">
+                        <h3 class="stat-card-number">@Model.Dashboard.TotalUsers</h3>
+                        <p class="stat-card-label">Tổng người dùng</p>
+                        <div class="stat-card-trend">
+                            <i class="fas fa-arrow-up text-success"></i>
+                            <span class="text-success">+12%</span>
+                            <span class="text-muted">so với tháng trước</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card stat-card-success">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon">
+                        <i class="fas fa-plane"></i>
+                    </div>
+                    <div class="stat-card-content">
+                        <h3 class="stat-card-number">@Model.Dashboard.TotalBookings</h3>
+                        <p class="stat-card-label">Đặt vé</p>
+                        <div class="stat-card-trend">
+                            <i class="fas fa-arrow-up text-success"></i>
+                            <span class="text-success">+8%</span>
+                            <span class="text-muted">so với tháng trước</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card stat-card-warning">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon">
+                        <i class="fas fa-dollar-sign"></i>
+                    </div>
+                    <div class="stat-card-content">
+                        <h3 class="stat-card-number">@Model.Dashboard.TotalRevenue.ToString("N0") VNĐ</h3>
+                        <p class="stat-card-label">Doanh thu</p>
+                        <div class="stat-card-trend">
+                            <i class="fas fa-arrow-up text-success"></i>
+                            <span class="text-success">+15%</span>
+                            <span class="text-muted">so với tháng trước</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card stat-card-info">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon">
+                        <i class="fas fa-user-check"></i>
+                    </div>
+                    <div class="stat-card-content">
+                        <h3 class="stat-card-number">@Model.Dashboard.ActiveUsers</h3>
+                        <p class="stat-card-label">Người dùng hoạt động</p>
+                        <div class="stat-card-trend">
+                            <i class="fas fa-arrow-up text-success"></i>
+                            <span class="text-success">+5%</span>
+                            <span class="text-muted">so với tháng trước</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts and Tables -->
+    <div class="row">
+        <!-- Recent Bookings -->
+        <div class="col-xl-8 col-lg-7 mb-4">
+            <div class="admin-card">
+                <div class="admin-card-header">
+                    <h5 class="admin-card-title">
+                        <i class="fas fa-clock"></i> Đặt vé gần đây
+                    </h5>
+                    <a asp-page="/Admin/Bookings" class="btn btn-sm btn-outline-primary">Xem tất cả</a>
+                </div>
+                <div class="admin-card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Mã đặt vé</th>
+                                    <th>Khách hàng</th>
+                                    <th>Số tiền</th>
+                                    <th>Trạng thái</th>
+                                    <th>Ngày tạo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var booking in Model.Dashboard.RecentBookings)
+                                {
+                                    <tr>
+                                        <td>
+                                            <span class="badge bg-primary">@booking.BookingCode</span>
+                                        </td>
+                                        <td>@booking.CustomerName</td>
+                                        <td>@booking.Amount.ToString("N0") VNĐ</td>
+                                        <td>
+                                            <span class="badge bg-@(booking.Status == "Completed" ? "success" : booking.Status == "Pending" ? "warning" : "danger")">
+                                                @booking.Status
+                                            </span>
+                                        </td>
+                                        <td>@booking.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- User Activities -->
+        <div class="col-xl-4 col-lg-5 mb-4">
+            <div class="admin-card">
+                <div class="admin-card-header">
+                    <h5 class="admin-card-title">
+                        <i class="fas fa-activity"></i> Hoạt động người dùng
+                    </h5>
+                </div>
+                <div class="admin-card-body">
+                    <div class="activity-list">
+                        @foreach (var activity in Model.Dashboard.UserActivities)
+                        {
+                            <div class="activity-item">
+                                <div class="activity-icon">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                                <div class="activity-content">
+                                    <div class="activity-text">
+                                        <strong>@activity.Username</strong> @activity.Action
+                                    </div>
+                                    <div class="activity-meta">
+                                        <span class="text-muted">@activity.Timestamp.ToString("HH:mm")</span>
+                                        <span class="text-muted">•</span>
+                                        <span class="text-muted">@activity.IpAddress</span>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

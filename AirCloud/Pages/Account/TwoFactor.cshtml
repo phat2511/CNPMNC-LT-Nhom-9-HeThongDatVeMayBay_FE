@@ -1,0 +1,35 @@
+﻿@page
+@model AirCloud.Pages.Account.TwoFactorModel
+@{
+    ViewData["Title"] = "Xác minh 2 bước";
+}
+<h2 class="mb-3">Xác minh 2 bước</h2>
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger">@Model.ErrorMessage</div>
+}
+@if (!string.IsNullOrEmpty(Model.SuccessMessage))
+{
+    <div class="alert alert-success">@Model.SuccessMessage</div>
+}
+
+<form method="post">
+    <input type="hidden" asp-for="Input.UsernameOrEmail" />
+    <input type="hidden" asp-for="Input.RememberMe" />
+    <div class="mb-3">
+        <label class="form-label">Mã xác minh</label>
+        <input asp-for="Input.Code" class="form-control" maxlength="6" autocomplete="one-time-code" />
+        <span asp-validation-for="Input.Code" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Xác minh</button>
+    <button type="submit" formaction="?handler=Resend" class="btn btn-link">Gửi lại mã</button>
+</form>
+
+<p class="text-muted mt-3">
+    Mã đã được gửi tới email của bạn và nếu có, SMS tới số điện thoại đã đăng ký. Mã hiệu lực 5 phút.
+</p>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

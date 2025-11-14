@@ -1,0 +1,457 @@
+@page
+@model AirCloud.Pages.Admin.UsersModel
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
+@{
+    ViewData["Title"] = "Quản lý người dùng";
+    Layout = "~/Pages/Shared/_AdminLayout.cshtml";
+}
+
+<div class="admin-page">
+    <div class="page-header">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <h1 class="page-title">
+                    <i class="fas fa-users"></i> Quản lý người dùng
+                </h1>
+                <p class="page-subtitle">Quản lý tài khoản và quyền hạn người dùng</p>
+            </div>
+            <div class="col-md-6 text-end">
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addUserModal">
+                    <i class="fas fa-plus"></i> Thêm người dùng
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="admin-card mb-4">
+        <div class="admin-card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Tìm kiếm</label>
+                    <input asp-for="SearchTerm" class="form-control" placeholder="Username, email, tên..." />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Vai trò</label>
+                    <select asp-for="RoleFilter" class="form-select">
+                        <option value="">Tất cả vai trò</option>
+                        <option value="User">User</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Trạng thái</label>
+                    <select asp-for="StatusFilter" class="form-select">
+                        <option value="">Tất cả trạng thái</option>
+                        <option value="Active">Hoạt động</option>
+                        <option value="Locked">Bị khóa</option>
+                        <option value="Unconfirmed">Chưa xác nhận</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">&nbsp;</label>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search"></i> Tìm kiếm
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Users Table -->
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <h5 class="admin-card-title">
+                <i class="fas fa-list"></i> Danh sách người dùng (@Model.Users.TotalUsers người dùng)
+            </h5>
+        </div>
+        <div class="admin-card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Thông tin</th>
+                            <th>Vai trò</th>
+                            <th>Trạng thái</th>
+                            <th>Đăng nhập cuối</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var user in Model.Users.Users)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="user-info">
+                                        <h6 class="user-name">@user.FullName</h6>
+                                        <p class="user-email">@user.Email</p>
+                                        <small class="text-muted">@user.Username</small>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-@(user.RoleId == 2 ? "danger" : "primary")">
+                                        @(user.Role?.RoleName ?? (user.RoleId == 2 ? "Admin": "User"))
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (user.IsLocked)
+                                    {
+                                        <span class="badge bg-danger">
+                                            <i class="fas fa-lock"></i> Bị khóa
+                                        </span>
+                                        @if (!string.IsNullOrEmpty(user.LockReason))
+                                        {
+                                            <br>
+                                
+                                            <small class="text-muted">@user.LockReason</small>
+                                        }
+                                    }
+                                    else if (!user.IsEmailConfirmed)
+                                    {
+                                        <span class="badge bg-warning">
+                                            <i class="fas fa-exclamation-triangle"></i> Chưa xác nhận
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-check"></i> Hoạt động
+                                        </span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (user.LastLoginAt.HasValue)
+                                    {
+                                        <span>@user.LastLoginAt.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Chưa đăng nhập</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <button class="btn btn-sm btn-outline-primary" onclick="viewUser(@user.AccountId)" title="Xem chi tiết">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        @if (user.RoleId == 2)
+                                        {
+                                            <button class="btn btn-sm btn-outline-warning" onclick="editUser(@user.AccountId)" title="Chỉnh sửa">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                        }
+
+                                        @if (user.IsLocked == true)
+                                        {
+                                            <button class="btn btn-sm btn-outline-success" onclick="unlockUser(@user.AccountId)" title="Mở khóa">
+                                                <i class="fas fa-unlock"></i>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button class="btn btn-sm btn-outline-danger" onclick="lockUser(@user.AccountId)" title="Khóa tài khoản">
+                                                <i class="fas fa-lock"></i>
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            @if (Model.Users.TotalUsers > Model.Users.PageSize)
+            {
+                <nav aria-label="Page navigation" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        @for (int i = 1; i <= (Model.Users.TotalUsers + Model.Users.PageSize - 1) / Model.Users.PageSize; i++)
+                        {
+                            <li class="page-item @(i == Model.PageNumber ? "active" : "")">
+                                <a class="page-link" href="?pageNumber=@i&searchTerm=@Model.SearchTerm&roleFilter=@Model.RoleFilter&statusFilter=@Model.StatusFilter">@i</a>
+                            </li>
+                        }
+                    </ul>
+                </nav>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Lock User Modal -->
+<div class="modal fade" id="lockUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Khóa tài khoản</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" asp-page-handler="LockUser">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <input type="hidden" id="lockUserId" name="accountId" />
+                    <div class="form-group">
+                        <label class="form-label">Lý do khóa tài khoản</label>
+                        <textarea name="reason" class="form-control" rows="3" placeholder="Nhập lý do khóa tài khoản..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-danger">Khóa tài khoản</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Unlock User Modal -->
+<div class="modal fade" id="unlockUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Mở khóa tài khoản</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" asp-page-handler="UnlockUser">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <input type="hidden" id="unlockUserId" name="accountId" />
+                    <p>Bạn có chắc muốn mở khóa tài khoản này?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-success">Mở khóa</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add User Modal -->
+<div class="modal fade" id="addUserModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Thêm người dùng mới</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" asp-page-handler="AddUser">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Username *</label>
+                                <input name="username" class="form-control" placeholder="Nhập username..." required />
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Họ và tên *</label>
+                                <input name="fullName" class="form-control" placeholder="Nhập họ và tên..." required />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email *</label>
+                        <input name="email" type="email" class="form-control" placeholder="Nhập email..." required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Số điện thoại</label>
+                        <input name="phone" class="form-control" placeholder="Nhập số điện thoại..." />
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Mật khẩu *</label>
+                                <input name="password" type="password" class="form-control" placeholder="Nhập mật khẩu..." required />
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Vai trò *</label>
+                                <select name="roleId" class="form-select" required>
+                                    <option value="1">User</option>
+                                    <option value="2">Admin</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Thêm người dùng</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<style>
+    .user-float-panel {
+        position: fixed;
+        top: 90px;
+        right: 20px;
+        width: 360px;
+        z-index: 1050;
+        border: 1px solid #e9ecef;
+        border-radius: 10px;
+        background: #fff;
+        box-shadow: 0 8px 24px rgba(0,0,0,.12);
+        overflow: hidden;
+        display: none;
+    }
+
+        .user-float-panel .panel-header {
+            position: relative;
+            padding: 12px 16px;
+            border-bottom: 1px solid #e9ecef;
+            background: #f8f9fa;
+            font-weight: 600;
+        }
+
+        .user-float-panel .btn-close {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+        }
+
+        .user-float-panel .panel-body {
+            padding: 14px 16px;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+
+    .kv {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 4px 0;
+    }
+
+        .kv .k {
+            color: #6c757d;
+        }
+
+        .kv .v {
+            text-align: right;
+        }
+
+    .panel-actions {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+        padding: 8px 16px 14px;
+        border-top: 1px solid #e9ecef;
+    }
+</style>
+
+<!-- Panel XEM CHI TIẾT -->
+<div id="userViewPanel" class="user-float-panel">
+    <div class="panel-header">
+        Chi tiết người dùng
+        <button type="button" class="btn-close" aria-label="Close" onclick="closeViewPanel()"></button>
+    </div>
+    <div class="panel-body">
+        <div class="kv"><span class="k">Username</span><span class="v" id="pv_username">-</span></div>
+        <div class="kv"><span class="k">Họ và tên</span><span class="v" id="pv_fullName">-</span></div>
+        <div class="kv"><span class="k">Email</span><span class="v" id="pv_email">-</span></div>
+        <div class="kv"><span class="k">SĐT</span><span class="v" id="pv_phone">-</span></div>
+        <div class="kv"><span class="k">Vai trò</span><span class="v" id="pv_role">-</span></div>
+        <div class="kv"><span class="k">Trạng thái</span><span class="v" id="pv_status">-</span></div>
+        <div class="kv"><span class="k">Ngày sinh</span><span class="v" id="pv_dob">-</span></div>
+        <div class="kv"><span class="k">Đăng nhập cuối</span><span class="v" id="pv_lastLogin">-</span></div>
+        <div class="kv"><span class="k">Ngày tạo</span><span class="v" id="pv_createdAt">-</span></div>
+        <div class="kv"><span class="k">Lý do khóa</span><span class="v" id="pv_lockReason">-</span></div>
+    </div>
+</div>
+
+<!-- Panel CHỈNH SỬA -->
+<div id="userEditPanel" class="user-float-panel">
+    <div class="panel-header">
+        Chỉnh sửa người dùng
+        <button type="button" class="btn-close" aria-label="Close" onclick="closeEditPanel()"></button>
+    </div>
+    <form class="panel-body" method="post" asp-page-handler="EditUser">
+        @Html.AntiForgeryToken()
+        <input type="hidden" id="pe_accountId" name="accountId" />
+        <div class="mb-2">
+            <label class="form-label">Họ và tên</label>
+            <input class="form-control form-control-sm" id="pe_fullName" name="fullName" required />
+        </div>
+        <div class="mb-2">
+            <label class="form-label">Email</label>
+            <input class="form-control form-control-sm" id="pe_email" name="email" type="email" required />
+        </div>
+        <div class="mb-2">
+            <label class="form-label">Số điện thoại</label>
+            <input class="form-control form-control-sm" id="pe_phone" name="phone" />
+        </div>
+        <div class="mb-2">
+            <label class="form-label">Vai trò</label>
+            <select class="form-select form-select-sm" id="pe_roleId" name="roleId" required>
+                <option value="1">User</option>
+                <option value="2">Admin</option>
+            </select>
+        </div>
+        <div class="mb-2">
+            <label class="form-label">Ngày sinh</label>
+            <input class="form-control form-control-sm" id="pe_dateOfBirth" name="dateOfBirth" type="date" />
+        </div>
+        <div class="panel-actions">
+            <button type="submit" class="btn btn-sm btn-primary">Lưu</button>
+        </div>
+    </form>
+</div>
+@section Scripts {
+    <script>
+        function openViewPanel(){ document.getElementById('userViewPanel').style.display='block'; }
+        function closeViewPanel(){ document.getElementById('userViewPanel').style.display='none'; }
+        function openEditPanel(){ document.getElementById('userEditPanel').style.display='block'; }
+        function closeEditPanel(){ document.getElementById('userEditPanel').style.display='none'; }
+
+        async function viewUser(accountId){
+            await loadUserData(accountId);
+            closeEditPanel();
+            openViewPanel();
+        }
+        async function editUser(accountId){
+            await loadUserData(accountId);
+            closeViewPanel();
+            openEditPanel();
+        }
+
+        async function loadUserData(accountId){
+            const resp = await fetch(`?handler=UserDetail&accountId=${accountId}`, { headers:{'X-Requested-With':'XMLHttpRequest'} });
+            if(!resp.ok){ alert('Không lấy được dữ liệu'); return; }
+            const json = await resp.json();
+            if(!json.ok){ alert(json.message||'Lỗi không xác định'); return; }
+            const u = json.data;
+
+            // View bind
+            pv_username.innerText = u.username;
+            pv_fullName.innerText = u.fullName || '-';
+            pv_email.innerText   = u.email || '-';
+            pv_phone.innerText   = u.phone || '-';
+            pv_role.innerText    = u.role;
+            pv_status.innerText  = u.isLocked ? 'Bị khóa' : (u.isEmailConfirmed ? 'Hoạt động' : 'Chưa xác nhận');
+            pv_dob.innerText     = u.dateOfBirth ? new Date(u.dateOfBirth).toLocaleDateString('vi-VN') : '-';
+            pv_lastLogin.innerText = u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('vi-VN') : 'Chưa đăng nhập';
+            pv_createdAt.innerText = u.createdAt ? new Date(u.createdAt).toLocaleDateString('vi-VN') : '-';
+            pv_lockReason.innerText = u.lockReason || '-';
+
+            // Edit bind
+            pe_accountId.value = u.accountId;
+            pe_fullName.value = u.fullName || '';
+            pe_email.value = u.email || '';
+            pe_phone.value = u.phone || '';
+            pe_roleId.value = u.roleId;
+            pe_dateOfBirth.value = u.dateOfBirth ? new Date(u.dateOfBirth).toISOString().slice(0,10) : '';
+        }
+
+        // Giữ nguyên nếu đã có
+        function lockUser(accountId){ document.getElementById('lockUserId').value=accountId; new bootstrap.Modal(document.getElementById('lockUserModal')).show(); }
+        function unlockUser(accountId){ document.getElementById('unlockUserId').value=accountId; new bootstrap.Modal(document.getElementById('unlockUserModal')).show(); }
+    </script>
+
+}

@@ -1,0 +1,290 @@
+@page
+@model AirCloud.Pages.Admin.PromotionsModel
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
+@{
+    ViewData["Title"] = "Quản lý khuyến mãi";
+}
+<div>
+    <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+            <h2 class="dashboard-title"><i class="fas fa-tags me-2 text-primary"></i>Quản lý khuyến mãi</h2>
+            <p class="dashboard-subtitle">Danh sách và cấu hình chương trình khuyến mãi</p>
+        </div>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createPromo"><i class="fas fa-plus me-1"></i>Thêm khuyến mãi</button>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card stat-card-info">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon"><i class="fas fa-database"></i></div>
+                    <div class="stat-card-content">
+                        <div class="stat-card-number">@Model.StatTotal</div>
+                        <div class="stat-card-label">Tổng khuyến mãi</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card stat-card-success">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon"><i class="fas fa-check-circle"></i></div>
+                    <div class="stat-card-content">
+                        <div class="stat-card-number">@Model.StatActive</div>
+                        <div class="stat-card-label">Đang hoạt động</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card stat-card-warning">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon"><i class="fas fa-hourglass-half"></i></div>
+                    <div class="stat-card-content">
+                        <div class="stat-card-number">@Model.StatExpiring</div>
+                        <div class="stat-card-label">Sắp hết hạn</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card stat-card-primary">
+                <div class="stat-card-body">
+                    <div class="stat-card-icon"><i class="fas fa-times-circle"></i></div>
+                    <div class="stat-card-content">
+                        <div class="stat-card-number">@Model.StatExpired</div>
+                        <div class="stat-card-label">Đã hết hạn</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <h6 class="admin-card-title mb-0"><i class="fas fa-filter me-2 text-primary"></i>Bộ lọc</h6>
+        </div>
+        <div class="admin-card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-lg-3 col-md-3">
+                    <label class="form-label">Trạng thái</label>
+                    <select name="active" class="form-select">
+                        <option value="">Tất cả</option>
+                        @if (Model.FilterActive==true) {
+                            <option value="true" selected>Đang hoạt động</option>
+                        } else {
+                            <option value="true">Đang hoạt động</option>
+                        }
+                        @if (Model.FilterActive==false) {
+                            <option value="false" selected>Đã tắt</option>
+                        } else {
+                            <option value="false">Đã tắt</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-lg-3 col-md-3">
+                    <label class="form-label">Từ ngày</label>
+                    <input type="date" name="from" class="form-control" value="@Model.FilterFrom?.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-lg-3 col-md-3">
+                    <label class="form-label">Đến ngày</label>
+                    <input type="date" name="to" class="form-control" value="@Model.FilterTo?.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-lg-2 col-md-3">
+                    <label class="form-label">Sắp xếp</label>
+                    <select name="oldestFirst" class="form-select">
+                        @if (!Model.FilterOldestFirst) {
+                            <option value="false" selected>Mới nhất</option>
+                        } else {
+                            <option value="false">Mới nhất</option>
+                        }
+                        @if (Model.FilterOldestFirst) {
+                            <option value="true" selected>Cũ nhất</option>
+                        } else {
+                            <option value="true">Cũ nhất</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-lg-1 col-md-12 d-grid">
+                    <button class="btn btn-primary" type="submit"><i class="fas fa-search me-1"></i>Lọc</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <h6 class="admin-card-title mb-0"><i class="fas fa-table me-2 text-secondary"></i>Danh sách</h6>
+        </div>
+        <div class="admin-card-body p-0">
+            <div class="table-responsive">
+                <table class="table align-middle table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Mã</th>
+                            <th>Giảm (%)</th>
+                            <th>Từ</th>
+                            <th>Đến</th>
+                            <th>Hoạt động</th>
+                            <th>Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr><td colspan="8" class="text-center text-muted py-5"><i class="fas fa-database fa-2x mb-2"></i><div>Chưa có dữ liệu.</div></td></tr>
+                    }
+                    else {
+                        var i = 1;
+                        foreach (var p in Model.Items)
+                        {
+                            <tr>
+                                <td>@i</td>
+                                <td>@p.Code</td>
+                                <td>
+                                    @if (p.DiscountPercent.HasValue) { @($"{p.DiscountPercent.Value}%") } else { @("-") }
+                                </td>
+                                <td>@(p.StartDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                                <td>@(p.EndDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                                <td>
+                                    <form method="post" asp-page-handler="Toggle" class="d-inline">
+                                        <input type="hidden" name="id" value="@p.PromotionId" />
+                                        <button class="btn btn-sm btn-@((p.IsActive ?? false)?"success":"secondary")" title="Bật/tắt">
+                                            <i class="fas fa-power-off"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-secondary" data-bs-toggle="modal" data-bs-target="#editPromo"
+                                            data-id="@p.PromotionId" data-code="@p.Code" data-desc="@p.Description"
+                                            data-pct="@p.DiscountPercent" data-amt="@p.DiscountAmount"
+                                            data-start="@p.StartDate?.ToString("yyyy-MM-dd")" data-end="@p.EndDate?.ToString("yyyy-MM-dd")" data-active="@(p.IsActive)">
+                                        <i class="fas fa-pen"></i>
+                                    </button>
+                                    <form method="post" asp-page-handler="Delete" class="d-inline" onsubmit="return confirm('Xóa khuyến mãi này?')">
+                                        <input type="hidden" name="id" value="@p.PromotionId" />
+                                        <button class="btn btn-sm btn-danger" title="Xóa"><i class="fas fa-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                            i++;
+                        }
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal tạo khuyến mãi -->
+<div class="modal fade" id="createPromo" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" asp-page-handler="Create">
+        <div class="modal-header"><h5 class="modal-title">Thêm khuyến mãi</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <div class="mb-2">
+            <label class="form-label">Mã khuyến mãi</label>
+            <input class="form-control" name="Code" maxlength="50" required />
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Ghi chú</label>
+            <textarea class="form-control" name="Description" maxlength="500" rows="2"></textarea>
+          </div>
+          <div class="row g-2">
+            <div class="col-md-4">
+              <label class="form-label">Giảm</label>
+              <div class="input-group">
+                <input type="number" step="0.01" class="form-control" name="DiscountPercent" />
+                <span class="input-group-text">%</span>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Từ</label>
+              <input type="date" class="form-control" name="StartDate" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Đến</label>
+              <input type="date" class="form-control" name="EndDate" />
+            </div>
+          </div>
+          <div class="form-check mt-2">
+            <input class="form-check-input" type="checkbox" name="IsActive" checked id="promoActive" />
+            <label class="form-check-label" for="promoActive">Kích hoạt</label>
+          </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button><button class="btn btn-primary" type="submit">Tạo</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal sửa khuyến mãi -->
+<div class="modal fade" id="editPromo" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" asp-page-handler="Edit">
+        <div class="modal-header"><h5 class="modal-title">Sửa khuyến mãi</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <input type="hidden" name="PromotionId" id="ep-id" />
+          <div class="mb-2">
+            <label class="form-label">Mã khuyến mãi</label>
+            <input class="form-control" name="Code" id="ep-code" maxlength="50" required />
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Ghi chú</label>
+            <textarea class="form-control" name="Description" id="ep-desc" maxlength="500" rows="2"></textarea>
+          </div>
+          <div class="row g-2">
+            <div class="col-md-4">
+              <label class="form-label">Giảm</label>
+              <div class="input-group">
+                <input type="number" step="0.01" class="form-control" name="DiscountPercent" id="ep-pct" />
+                <span class="input-group-text">%</span>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Từ</label>
+              <input type="date" class="form-control" name="StartDate" id="ep-start" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Đến</label>
+              <input type="date" class="form-control" name="EndDate" id="ep-end" />
+            </div>
+          </div>
+          <div class="form-check mt-2">
+            <input class="form-check-input" type="checkbox" name="IsActive" id="ep-active" />
+            <label class="form-check-label" for="ep-active">Kích hoạt</label>
+          </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button><button class="btn btn-primary" type="submit">Lưu</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+document.getElementById('editPromo')?.addEventListener('show.bs.modal', function (event) {
+  const btn = event.relatedTarget;
+  if (!btn) return;
+  const id = btn.getAttribute('data-id');
+  const code = btn.getAttribute('data-code');
+  const desc = btn.getAttribute('data-desc');
+  const pct = btn.getAttribute('data-pct');
+  const start = btn.getAttribute('data-start');
+  const end = btn.getAttribute('data-end');
+  const active = btn.getAttribute('data-active') === 'True' || btn.getAttribute('data-active') === 'true';
+
+  document.getElementById('ep-id').value = id ?? '';
+  document.getElementById('ep-code').value = code ?? '';
+  document.getElementById('ep-desc').value = desc ?? '';
+  document.getElementById('ep-pct').value = pct ?? '';
+  document.getElementById('ep-start').value = start ?? '';
+  document.getElementById('ep-end').value = end ?? '';
+  document.getElementById('ep-active').checked = !!active;
+});
+</script>
+}

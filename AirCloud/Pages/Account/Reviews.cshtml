@@ -1,0 +1,116 @@
+@page
+@model AirCloud.Pages.Account.ReviewsModel
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@{
+    ViewData["Title"] = "Đánh giá đơn đặt";
+}
+<div class="container py-3">
+    <h2 class="mb-3">Đánh giá đơn đã hoàn tất</h2>
+
+    <div class="card mb-3">
+        <div class="card-header">Đơn đã hoàn tất gần đây</div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Mã đơn</th>
+                        <th>Số tiền</th>
+                        <th>Trạng thái</th>
+                        <th>Thời gian</th>
+                        <th>Đánh giá</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">Không có đơn hoàn tất.</td></tr>
+                }
+                else
+                {
+                    var i = 1;
+                    foreach (var o in Model.Items)
+                    {
+                        <tr>
+                            <td>@i</td>
+                            <td>@o.BookingCode</td>
+                            <td>@o.Amount.ToString("N0")</td>
+                            <td><span class="badge bg-success">Completed</span></td>
+                            <td>@o.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>
+                                @if (o.ReviewId == null)
+                                {
+                                    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#reviewModal" data-booking-id="@o.BookingId" data-booking-code="@o.BookingCode">Đánh giá</button>
+                                }
+                                else
+                                {
+                                    @for (int s = 1; s <= 5; s++)
+                                    {
+                                        <i class="@(s <= o.Rating ? "fas fa-star text-warning" : "far fa-star text-muted")"></i>
+                                    }
+                                    <small class="ms-2 text-muted">@o.Title</small>
+                                }
+                            </td>
+                        </tr>
+                        i++;
+                    }
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Review -->
+<div class="modal fade" id="reviewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" asp-page-handler="Create">
+        <div class="modal-header">
+          <h5 class="modal-title">Đánh giá đơn <span id="mdlCode"></span></h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" name="BookingId" id="mdlBookingId" />
+            <div class="mb-3">
+                <label class="form-label">Chấm sao</label>
+                <div id="stars" class="d-flex gap-1">
+                    @for (int s = 1; s <= 5; s++)
+                    {
+                        <input type="radio" class="btn-check" name="Rating" id="star@s" value="@s" autocomplete="off">
+                        <label class="btn btn-outline-warning" for="star@s"><i class="far fa-star"></i></label>
+                    }
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Tiêu đề</label>
+                <input class="form-control" name="Title" maxlength="150" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Ghi chú</label>
+                <textarea class="form-control" name="Content" rows="3" maxlength="1000"></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+          <button type="submit" class="btn btn-primary">Gửi đánh giá</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+@section Scripts{
+<script>
+  const mdl = document.getElementById('reviewModal');
+  mdl.addEventListener('show.bs.modal', event => {
+    const btn = event.relatedTarget;
+    const id = btn.getAttribute('data-booking-id');
+    const code = btn.getAttribute('data-booking-code');
+    document.getElementById('mdlBookingId').value = id;
+    document.getElementById('mdlCode').textContent = code;
+    // reset stars
+    document.querySelectorAll('#stars input[type=radio]').forEach(x => x.checked = false);
+  });
+</script>
+}
